@@ -9,10 +9,6 @@
 #include "BirjandiStateDynamics.h"
 #include "LpfThreshold.h"
 
-#include <state-observation/observer/extended-kalman-filter.hpp>
-#include <state-observation/dynamical-system/dynamical-system-functor-base.hpp>
-#include <state-observation/tools/definitions.hpp>
-#include <state-observation/tools/rigid-body-kinematics.hpp>
 #include <RBDyn/Coriolis.h>
 #include <RBDyn/FA.h>
 #include <RBDyn/FD.h>
@@ -20,7 +16,11 @@
 #include <RBDyn/FV.h>
 #include <RBDyn/MultiBody.h>
 #include <RBDyn/MultiBodyConfig.h>
-#include <unsupported/Eigen/MatrixFunctions> 
+#include <state-observation/dynamical-system/dynamical-system-functor-base.hpp>
+#include <state-observation/observer/extended-kalman-filter.hpp>
+#include <state-observation/tools/definitions.hpp>
+#include <state-observation/tools/rigid-body-kinematics.hpp>
+#include <unsupported/Eigen/MatrixFunctions>
 
 namespace mc_plugin
 {
@@ -54,7 +54,7 @@ private:
   bool imu_not_yet_initialized_;
   int jointNumber_;
   double dt_;
-  double counter_;
+  double counter_ = 0.0;
   bool collision_stop_activated_ = false;
   bool obstacle_detected_ = false;
   bool activate_plot_ = false;
@@ -80,25 +80,24 @@ private:
   double qdddot_;
   double distance_imu_joint_ = 0.312685;
   double a_filter_ = 0.1;
-  double qddot_qp_;
-  double qdot_qp_;
   double qddot_accelero_;
 
   // stateObservation::kine::Orientation R_joint_;
-  Eigen::Matrix3d R_joint_;
+  Eigen::Matrix3d R_joint_imu_;
 
   // EKF filter
-    stateObservation::ExtendedKalmanFilter filter_;
+  stateObservation::ExtendedKalmanFilter filter_;
   stateObservation::BirjandiStateDynamics stateDynamics_;
 
   // Covariances
   Eigen::MatrixXd r_covariance_;
   Eigen::MatrixXd q_covariance_;
-  double qCovariance_ = 1e-8;
-  double acceleroCovariance_ = 0.3;
-  double gyroCovariance_ = 1e-8;
-  double stateCov = 3e-9;
-  double stateInitCov = 1e-8;
+  double qCovariance_;
+  double acceleroCovariance_;
+  double gyroCovariance_;
+  double processCov_;
+  double processCov_jerk_;
+  double stateInitCov_;
 
   // Real robot
   rbd::ForwardDynamics forwardDynamics_;
@@ -112,7 +111,7 @@ private:
   Eigen::MatrixXd inertiaMatrix_hat_;
   Eigen::MatrixXd coriolisMatrix_hat_;
   Eigen::VectorXd tau_ext_hat_;
-  Eigen::Vector3d ya_; //measure dynamics
+  Eigen::Vector3d ya_; // measure dynamics
 
   // Robot common info
   Eigen::VectorXd tau_fric;

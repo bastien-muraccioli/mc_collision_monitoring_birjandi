@@ -17,9 +17,9 @@ collision_monitoring_birjandi:
   threshold_filter: 0.005
 
   qdddot: 0
-  qCovariance: 1e-8
-  acceleroCovariance: 0.3
-  gyroCovariance: 1e-8
-  stateCov: 3e-9
+  qCovariance: 1e-6
+  acceleroCovariance: 1e-4
+  gyroCovariance: 1e-6
+  processCov: 1e-8
+  processCov_jerk: 1e-4
   stateInitCov: 1e-8
-
