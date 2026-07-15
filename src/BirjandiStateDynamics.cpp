@@ -14,7 +14,7 @@ BirjandiStateDynamics::BirjandiStateDynamics(double dt) : dt_(dt)
   unit << 0, 0, 1;
 }
 
-Vector BirjandiStateDynamics::stateDynamics(const Vector & x, const Vector & u, TimeIndex k)
+Vector BirjandiStateDynamics::stateDynamics(const Vector & x, const InputBase & u, TimeIndex k)
 {
   // State vector: [q, qdot, qddot, qdddot]
   double q = x(0); // Joint position
@@ -34,7 +34,7 @@ Vector BirjandiStateDynamics::stateDynamics(const Vector & x, const Vector & u, 
   return next_state;
 }
 
-Vector BirjandiStateDynamics::measureDynamics(const Vector & x, const Vector & u, TimeIndex k)
+Vector BirjandiStateDynamics::measureDynamics(const Vector & x, const InputBase & u, TimeIndex k)
 {
   double q = x(0); // Joint position
   Vector3 q_vec = q * unit; // Joint position
@@ -58,10 +58,7 @@ Index BirjandiStateDynamics::getStateSize() const
 {
   return 4;
 } // [q, qdot, qddot, qdddot]
-Index BirjandiStateDynamics::getInputSize() const
-{
-  return 0;
-} // No inputs
+
 Index BirjandiStateDynamics::getMeasurementSize() const
 {
   return 7;
@@ -70,10 +67,6 @@ Index BirjandiStateDynamics::getMeasurementSize() const
 bool BirjandiStateDynamics::checkStateVector(const Vector & v)
 {
   return v.rows() == getStateSize();
-}
-bool BirjandiStateDynamics::checkInputvector(const Vector & v)
-{
-  return v.rows() == getInputSize();
 }
 
 void BirjandiStateDynamics::setSamplingPeriod(double dt)
