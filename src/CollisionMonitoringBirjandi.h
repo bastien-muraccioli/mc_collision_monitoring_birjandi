@@ -114,10 +114,7 @@ private:
   Eigen::Vector3d ya_; // measure dynamics
 
   // Robot common info
-  Eigen::VectorXd tau_fric;
   Eigen::VectorXd tau_m;
-  double gear_ratio;
-  std::map<std::string, double> kt;
 
   // Low-pass filter Threshold
   LpfThreshold lpf_threshold_;

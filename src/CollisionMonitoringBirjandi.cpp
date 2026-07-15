@@ -34,8 +34,6 @@ void CollisionMonitoringBirjandi::init(mc_control::MCGlobalController & controll
   imuBodyName_.assign(plugin_config("imuBodyName"));
   robotBodyName_.assign(plugin_config("robotBodyName"));
   jointBodyName_.assign(plugin_config("jointBodyName"));
-  kt = plugin_config("kt");
-  gear_ratio = plugin_config("gear_ratio", 100.0);
   threshold_offset_ = plugin_config("threshold_offset", 2.0);
   threshold_filtering_ = plugin_config("threshold_filtering", 0.05);
 
@@ -108,7 +106,6 @@ void CollisionMonitoringBirjandi::init(mc_control::MCGlobalController & controll
   y0 << q_, 0, 0, 0, 0, 0, 0;
   filter_.setMeasurement(y0, 0);
   tau_m = Eigen::VectorXd::Zero(jointNumber_);
-  tau_fric = Eigen::VectorXd::Zero(jointNumber_);
 
   tau_high_ = Eigen::VectorXd::Zero(jointNumber_);
   tau_low_ = Eigen::VectorXd::Zero(jointNumber_);
@@ -169,33 +166,10 @@ void CollisionMonitoringBirjandi::computeTauExtRealRobot(mc_control::MCGlobalCon
   forwardDynamics.computeH(robot.mb(), robot.mbc());
   inertiaMatrix_ = forwardDynamics.H() - forwardDynamics.HIr();
 
-  if(ctl.controller().datastore().has("torque_fric"))
-  {
-    tau_fric = ctl.controller().datastore().get<Eigen::VectorXd>("torque_fric");
-  }
-  else
-  {
-    tau_fric.setZero(jointNumber_);
-    mc_rtc::log::error("[CollisionMonitoringBirjandi] No torque_fric in datastore");
-  }
-  int jointIndex = 0;
-  for(auto const & [key, val] : kt)
-  {
-    if(jointIndex >= 0 && jointIndex < jointNumber_)
-    {
-      // Calculate motor torque and assign it to tau_m
-      double tau_mot = val * gear_ratio * realRobot.jointJointSensor(key).motorCurrent();
-      tau_m[jointIndex] = tau_mot;
-    }
-    else
-    {
-      mc_rtc::log::error("[CollisionMonitoringBirjandi] Invalid joint name: {} or index out of bounds", key);
-    }
-    jointIndex++;
-  }
+  tau_m = Eigen::VectorXd::Map(realRobot.jointTorques().data(), realRobot.jointTorques().size());
 
   auto coriolisGravityTerm = forwardDynamics_.C(); // C*qdot + g
-  tau_ext_ = inertiaMatrix_ * qddot_hat_ + coriolisGravityTerm + tau_fric - tau_m;
+  tau_ext_ = inertiaMatrix_ * qddot_hat_ + coriolisGravityTerm - tau_m;
 }
 
 void CollisionMonitoringBirjandi::computeTauExtInputRobot(mc_control::MCGlobalController & ctl)
@@ -259,33 +233,10 @@ void CollisionMonitoringBirjandi::computeTauExtInputRobot(mc_control::MCGlobalCo
   forwardDynamics_hat_.computeH(inputRobot.mb(), inputRobot.mbc());
   inertiaMatrix_hat_ = forwardDynamics_hat_.H() - forwardDynamics_hat_.HIr();
 
-  if(ctl.controller().datastore().has("torque_fric"))
-  {
-    tau_fric = ctl.controller().datastore().get<Eigen::VectorXd>("torque_fric");
-  }
-  else
-  {
-    tau_fric.setZero(jointNumber_);
-    mc_rtc::log::error("[CollisionMonitoringBirjandi] No torque_fric in datastore");
-  }
-  int jointIndex = 0;
-  for(auto const & [key, val] : kt)
-  {
-    if(jointIndex >= 0 && jointIndex < jointNumber_)
-    {
-      // Calculate motor torque and assign it to tau_m
-      double tau_mot = val * gear_ratio * realRobot.jointJointSensor(key).motorCurrent();
-      tau_m[jointIndex] = tau_mot;
-    }
-    else
-    {
-      mc_rtc::log::error("[CollisionMonitoringBirjandi] Invalid joint name: {} or index out of bounds", key);
-    }
-    jointIndex++;
-  }
+  tau_m = Eigen::VectorXd::Map(realRobot.jointTorques().data(), realRobot.jointTorques().size());
 
   auto coriolisGravityTerm = forwardDynamics_hat_.C(); // C*qdot + g
-  tau_ext_hat_ = inertiaMatrix_hat_ * qddot_hat_ + coriolisGravityTerm + tau_fric - tau_m;
+  tau_ext_hat_ = inertiaMatrix_hat_ * qddot_hat_ + coriolisGravityTerm - tau_m;
 }
 
 void CollisionMonitoringBirjandi::collisionDetection(mc_control::MCGlobalController & ctl)
